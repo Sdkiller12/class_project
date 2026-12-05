@@ -1,0 +1,56 @@
+# =====================================================================
+# FloodGuard CI - D4 : configuration du moteur de classification du risque
+# =====================================================================
+# !!! TOUTES LES VALEURS CI-DESSOUS SONT DES HYPOTHÈSES PROVISOIRES !!!
+# Elles servent à rendre le moteur exécutable et testable (TRD §6.2).
+# Elles seront recalibrées après les réponses de D1/D7 (plage du capteur,
+# zéro de référence, hauteur de cuve) puis sur le banc d'essai.
+# Toute modification : incrémenter `version` + entrée dans docs/decisions.md.
+# =====================================================================
+
+version: "0.1.0"
+
+# Période d'échantillonnage Ts (s). HYPOTHÈSE H1 - à confirmer par D2.
+sampling_period_s: 10
+
+thresholds:
+  # Seuils [vigilance, alerte, danger]. Comparaison « >= seuil ».
+  water_cm: [8, 15, 22]          # HYPOTHÈSE - cuve de test 30 cm utiles (D1, D7)
+  rain_mm_h: [2.5, 10, 30]       # HYPOTHÈSE - revue documentaire à compléter (A2)
+  rain_3h_mm: [20, 50, 100]      # HYPOTHÈSE
+  rise_cm_min: [0.2, 0.8, 2.0]   # HYPOTHÈSE de maquette
+
+stability:
+  confirm_up_samples: 2          # k_up : mesures consécutives pour monter
+  hysteresis_pct: 10             # delta : marge sous le seuil du niveau courant pour descendre
+  confirm_down_samples: 6        # k_down : mesures consécutives sous la marge
+  min_hold_down_min: 5           # T_down : durée minimale sous la marge avant de descendre
+  min_change_interval_s: 60      # anti-oscillation : 1 changement / minute (sauf montée vers 3)
+  level3_confirm_hits: 2         # R-08 : h >= seuil 3 sur 2 ...
+  level3_confirm_window: 3       # ... des 3 dernières mesures valides
+  max_jump_cm: 15                # R-12 : saut maximal entre deux mesures valides
+  outlier_accept_count: 3        # R-12 : nb d'écarts consécutifs de même sens acceptés
+
+degraded:
+  max_level_without_water_sensor: 2   # R-09
+  missing_data_factor: 3              # R-11 : données périmées après 3 x Ts
+
+features:
+  smoothing_samples: 3           # h = médiane des 3 dernières valeurs valides
+  rise_window_s: 300             # v = pente sur 5 min
+  rise_min_samples: 6            # nb minimal de points pour calculer v (HYPOTHÈSE)
+  rise_min_span_s: 50            # durée minimale couverte pour calculer v (HYPOTHÈSE)
+  rain_mm_per_pulse: 0.2         # volume d'auget (HYPOTHÈSE - D1, DEP-01)
+  pulse_intensity_window_s: 600  # I dérivée des impulsions sur 10 min (HYPOTHÈSE)
+  max_rain_integration_gap_s: 300  # intégration de rain_mm_h plafonnée sur un trou (HYPOTHÈSE)
+
+physical_limits:
+  # Valeurs hors plage = aberrantes (R-12). HYPOTHÈSES à confirmer avec D1.
+  water_level_cm: [-5.0, 60.0]
+  rain_mm_h: [0.0, 300.0]
+  rain_pulses: [0, 500]
+  battery_v: [0.0, 10.0]
+
+validation:
+  max_future_skew_s: 5           # tolérance d'horloge pour « horodatage non futur »
+  duplicate_memory: 512          # nb de numéros de séquence mémorisés par nœud

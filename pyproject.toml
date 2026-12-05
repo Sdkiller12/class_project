@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "floodguard-risk"
+version = "0.1.0"
+description = "FloodGuard CI - D4 : moteur de classification du risque d'inondation (règles explicables)"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Département D4 - FloodGuard CI" }]
+# Le moteur lui-même ne dépend que de PyYAML (portabilité C++ / ESP32, NFR-06).
+dependencies = ["pyyaml>=6.0"]
+
+[project.optional-dependencies]
+sim = ["numpy>=1.26", "pandas>=2.1", "matplotlib>=3.8"]
+dev = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "matplotlib>=3.8",
+  "pytest>=8.0",
+  "pytest-cov>=5.0",
+  "hypothesis>=6.100",
+  "ruff>=0.5",
+  "mypy>=1.10",
+  "types-PyYAML",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["floodguard_risk"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "sim", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # accents et apostrophes françaises dans les textes
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src/floodguard_risk", "sim"]
+mypy_path = ["src", "."]
+
+[[tool.mypy.overrides]]
+module = ["matplotlib.*", "pandas.*", "numpy.*"]
+ignore_missing_imports = true
+
+[tool.ruff.lint.isort]
+known-first-party = ["floodguard_risk", "sim", "tests"]

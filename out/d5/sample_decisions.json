@@ -1,0 +1,343 @@
+{
+  "meta": {
+    "warning": "DONNÉES SIMULÉES - générées par le simulateur D4, aucune mesure réelle",
+    "node_id": "FG-SIM-01",
+    "start": "2026-11-02T06:00:00Z",
+    "end": "2026-11-03T06:00:00Z",
+    "sampling_period_s": 10.0,
+    "config_version": "0.1.0",
+    "engine_version": "0.1.0",
+    "decisions": 8638,
+    "level_changes": 6
+  },
+  "samples": {
+    "level_0": {
+      "node_id": "FG-SIM-01",
+      "seq": 1000,
+      "ts": "2026-11-02T06:00:00Z",
+      "level": 0,
+      "label": "NORMAL",
+      "status": "NOMINAL",
+      "level_changed": false,
+      "previous_level": 0,
+      "reasons": [
+        {
+          "rule": "R-01",
+          "text": "Niveau de base N_h=0 (niveau d'eau, référence principale)"
+        },
+        {
+          "rule": "R-03",
+          "text": "Niveau d'eau h=2.76 cm < seuil vigilance 8 cm"
+        }
+      ],
+      "indicators": {
+        "water_level_smooth_cm": 2.76,
+        "rise_rate_cm_min": null,
+        "rain_intensity_mm_h": 0.0,
+        "rain_1h_mm": 0.0,
+        "rain_3h_mm": 0.0,
+        "rain_24h_mm": 0.0
+      },
+      "data_quality": {
+        "water": "OK",
+        "rain": "OK"
+      },
+      "technical_alert": false,
+      "config_version": "0.1.0",
+      "engine_version": "0.1.0",
+      "simulated": true
+    },
+    "status_NOMINAL": {
+      "node_id": "FG-SIM-01",
+      "seq": 1000,
+      "ts": "2026-11-02T06:00:00Z",
+      "level": 0,
+      "label": "NORMAL",
+      "status": "NOMINAL",
+      "level_changed": false,
+      "previous_level": 0,
+      "reasons": [
+        {
+          "rule": "R-01",
+          "text": "Niveau de base N_h=0 (niveau d'eau, référence principale)"
+        },
+        {
+          "rule": "R-03",
+          "text": "Niveau d'eau h=2.76 cm < seuil vigilance 8 cm"
+        }
+      ],
+      "indicators": {
+        "water_level_smooth_cm": 2.76,
+        "rise_rate_cm_min": null,
+        "rain_intensity_mm_h": 0.0,
+        "rain_1h_mm": 0.0,
+        "rain_3h_mm": 0.0,
+        "rain_24h_mm": 0.0
+      },
+      "data_quality": {
+        "water": "OK",
+        "rain": "OK"
+      },
+      "technical_alert": false,
+      "config_version": "0.1.0",
+      "engine_version": "0.1.0",
+      "simulated": true
+    },
+    "level_1": {
+      "node_id": "FG-SIM-01",
+      "seq": 5331,
+      "ts": "2026-11-02T18:01:50Z",
+      "level": 1,
+      "label": "VIGILANCE",
+      "status": "NOMINAL",
+      "level_changed": true,
+      "previous_level": 0,
+      "reasons": [
+        {
+          "rule": "R-01",
+          "text": "Niveau de base N_h=0 (niveau d'eau, référence principale)"
+        },
+        {
+          "rule": "R-03",
+          "text": "Niveau d'eau h=5.22 cm < seuil vigilance 8 cm"
+        },
+        {
+          "rule": "R-04",
+          "text": "Intensité I=10.23 mm/h >= seuil alerte 10 mm/h (niveau relevé 0->1)"
+        },
+        {
+          "rule": "H-01",
+          "text": "Hausse 0->1 confirmée sur 2 mesures"
+        }
+      ],
+      "indicators": {
+        "water_level_smooth_cm": 5.22,
+        "rise_rate_cm_min": -0.021,
+        "rain_intensity_mm_h": 10.23,
+        "rain_1h_mm": 5.0,
+        "rain_3h_mm": 11.21,
+        "rain_24h_mm": 11.214
+      },
+      "data_quality": {
+        "water": "OK",
+        "rain": "OK"
+      },
+      "technical_alert": false,
+      "config_version": "0.1.0",
+      "engine_version": "0.1.0",
+      "simulated": true
+    },
+    "level_changed": {
+      "node_id": "FG-SIM-01",
+      "seq": 5331,
+      "ts": "2026-11-02T18:01:50Z",
+      "level": 1,
+      "label": "VIGILANCE",
+      "status": "NOMINAL",
+      "level_changed": true,
+      "previous_level": 0,
+      "reasons": [
+        {
+          "rule": "R-01",
+          "text": "Niveau de base N_h=0 (niveau d'eau, référence principale)"
+        },
+        {
+          "rule": "R-03",
+          "text": "Niveau d'eau h=5.22 cm < seuil vigilance 8 cm"
+        },
+        {
+          "rule": "R-04",
+          "text": "Intensité I=10.23 mm/h >= seuil alerte 10 mm/h (niveau relevé 0->1)"
+        },
+        {
+          "rule": "H-01",
+          "text": "Hausse 0->1 confirmée sur 2 mesures"
+        }
+      ],
+      "indicators": {
+        "water_level_smooth_cm": 5.22,
+        "rise_rate_cm_min": -0.021,
+        "rain_intensity_mm_h": 10.23,
+        "rain_1h_mm": 5.0,
+        "rain_3h_mm": 11.21,
+        "rain_24h_mm": 11.214
+      },
+      "data_quality": {
+        "water": "OK",
+        "rain": "OK"
+      },
+      "technical_alert": false,
+      "config_version": "0.1.0",
+      "engine_version": "0.1.0",
+      "simulated": true
+    },
+    "level_2": {
+      "node_id": "FG-SIM-01",
+      "seq": 6087,
+      "ts": "2026-11-02T20:07:50Z",
+      "level": 2,
+      "label": "ALERTE",
+      "status": "NOMINAL",
+      "level_changed": true,
+      "previous_level": 1,
+      "reasons": [
+        {
+          "rule": "R-01",
+          "text": "Niveau de base N_h=2 (niveau d'eau, référence principale)"
+        },
+        {
+          "rule": "R-03",
+          "text": "Niveau d'eau h=15.03 cm >= seuil alerte 15 cm"
+        },
+        {
+          "rule": "R-02",
+          "text": "Cumul 3 h P3=80.24 mm >= seuil alerte 50 mm (sans effet)"
+        },
+        {
+          "rule": "R-04",
+          "text": "Intensité I=50.72 mm/h >= seuil danger 30 mm/h (sans effet)"
+        },
+        {
+          "rule": "H-01",
+          "text": "Hausse 1->2 confirmée sur 2 mesures"
+        }
+      ],
+      "indicators": {
+        "water_level_smooth_cm": 15.03,
+        "rise_rate_cm_min": 0.383,
+        "rain_intensity_mm_h": 50.72,
+        "rain_1h_mm": 51.233,
+        "rain_3h_mm": 80.244,
+        "rain_24h_mm": 86.834
+      },
+      "data_quality": {
+        "water": "OK",
+        "rain": "OK"
+      },
+      "technical_alert": false,
+      "config_version": "0.1.0",
+      "engine_version": "0.1.0",
+      "simulated": true
+    },
+    "level_3": {
+      "node_id": "FG-SIM-01",
+      "seq": 6190,
+      "ts": "2026-11-02T20:25:00Z",
+      "level": 3,
+      "label": "DANGER",
+      "status": "NOMINAL",
+      "level_changed": true,
+      "previous_level": 2,
+      "reasons": [
+        {
+          "rule": "R-01",
+          "text": "Niveau de base N_h=3 (niveau d'eau, référence principale)"
+        },
+        {
+          "rule": "R-03",
+          "text": "Niveau d'eau h=22.05 cm >= seuil danger 22 cm"
+        },
+        {
+          "rule": "R-02",
+          "text": "Cumul 3 h P3=92.58 mm >= seuil alerte 50 mm (sans effet)"
+        },
+        {
+          "rule": "R-04",
+          "text": "Intensité I=41.07 mm/h >= seuil danger 30 mm/h (sans effet)"
+        },
+        {
+          "rule": "R-08",
+          "text": "Niveau 3 confirmé : h >= 22 cm sur 2 des 3 dernières mesures (passage immédiat)"
+        }
+      ],
+      "indicators": {
+        "water_level_smooth_cm": 22.05,
+        "rise_rate_cm_min": 0.357,
+        "rain_intensity_mm_h": 41.07,
+        "rain_1h_mm": 49.943,
+        "rain_3h_mm": 92.582,
+        "rain_24h_mm": 100.276
+      },
+      "data_quality": {
+        "water": "OK",
+        "rain": "OK"
+      },
+      "technical_alert": false,
+      "config_version": "0.1.0",
+      "engine_version": "0.1.0",
+      "simulated": true
+    },
+    "status_DEGRADE": {
+      "node_id": "FG-SIM-01",
+      "seq": 7900,
+      "ts": "2026-11-03T01:10:00Z",
+      "level": 1,
+      "label": "VIGILANCE",
+      "status": "DEGRADE",
+      "level_changed": false,
+      "previous_level": 1,
+      "reasons": [
+        {
+          "rule": "R-01",
+          "text": "Niveau de base N_h=1 (niveau d'eau, référence principale)"
+        },
+        {
+          "rule": "R-03",
+          "text": "Niveau d'eau h=8.25 cm >= seuil vigilance 8 cm"
+        },
+        {
+          "rule": "R-10",
+          "text": "Capteur de pluie inexploitable : niveau calculé sur h et v seuls"
+        }
+      ],
+      "indicators": {
+        "water_level_smooth_cm": 8.25,
+        "rise_rate_cm_min": 0.065,
+        "rain_intensity_mm_h": null,
+        "rain_1h_mm": null,
+        "rain_3h_mm": null,
+        "rain_24h_mm": null
+      },
+      "data_quality": {
+        "water": "OK",
+        "rain": "FAULT"
+      },
+      "technical_alert": true,
+      "config_version": "0.1.0",
+      "engine_version": "0.1.0",
+      "simulated": true
+    },
+    "status_DONNEES_INSUFFISANTES": {
+      "node_id": "FG-SIM-01",
+      "seq": null,
+      "ts": "2026-11-03T02:00:30Z",
+      "level": 1,
+      "label": "VIGILANCE",
+      "status": "DONNEES_INSUFFISANTES",
+      "level_changed": false,
+      "previous_level": 1,
+      "reasons": [
+        {
+          "rule": "R-11",
+          "text": "Aucune mesure depuis 40 s (> 30 s) : niveau 1 maintenu, alerte technique"
+        }
+      ],
+      "indicators": {
+        "water_level_smooth_cm": null,
+        "rise_rate_cm_min": null,
+        "rain_intensity_mm_h": null,
+        "rain_1h_mm": null,
+        "rain_3h_mm": null,
+        "rain_24h_mm": null
+      },
+      "data_quality": {
+        "water": "NO_DATA",
+        "rain": "NO_DATA"
+      },
+      "technical_alert": true,
+      "config_version": "0.1.0",
+      "engine_version": "0.1.0",
+      "simulated": true
+    }
+  }
+}

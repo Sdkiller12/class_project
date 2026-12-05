@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "warning": "DONNÉES SIMULÉES - générées par le simulateur D4, aucune mesure réelle",
+    "node_id": "FG-SIM-01",
+    "start": "2026-11-02T06:00:00Z",
+    "end": "2026-11-03T06:00:00Z",
+    "sampling_period_s": 10.0,
+    "config_version": "0.1.0",
+    "engine_version": "0.1.0",
+    "decisions": 8638,
+    "level_changes": 6
+  },
+  "events": [
+    {
+      "node_id": "FG-SIM-01",
+      "ts": "2026-11-02T18:01:50Z",
+      "previous_level": 0,
+      "new_level": 1,
+      "cause": "R-01, R-03, R-04, H-01",
+      "simulated": true
+    },
+    {
+      "node_id": "FG-SIM-01",
+      "ts": "2026-11-02T20:07:50Z",
+      "previous_level": 1,
+      "new_level": 2,
+      "cause": "R-01, R-03, R-02, R-04, H-01",
+      "simulated": true
+    },
+    {
+      "node_id": "FG-SIM-01",
+      "ts": "2026-11-02T20:25:00Z",
+      "previous_level": 2,
+      "new_level": 3,
+      "cause": "R-01, R-03, R-02, R-04, R-08",
+      "simulated": true
+    },
+    {
+      "node_id": "FG-SIM-01",
+      "ts": "2026-11-02T22:35:20Z",
+      "previous_level": 3,
+      "new_level": 2,
+      "cause": "R-01, R-03, R-02, H-02",
+      "simulated": true
+    },
+    {
+      "node_id": "FG-SIM-01",
+      "ts": "2026-11-02T23:39:30Z",
+      "previous_level": 2,
+      "new_level": 1,
+      "cause": "R-01, R-03, H-02",
+      "simulated": true
+    },
+    {
+      "node_id": "FG-SIM-01",
+      "ts": "2026-11-03T02:09:00Z",
+      "previous_level": 1,
+      "new_level": 0,
+      "cause": "R-01, R-03, H-02",
+      "simulated": true
+    }
+  ]
+}

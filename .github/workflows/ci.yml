@@ -1,0 +1,41 @@
+name: CI D4 - FloodGuard risk engine
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Installation
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Typage (mypy)
+        run: mypy
+      - name: Tests + couverture (AC-06 >= 85 %)
+        run: pytest --cov --cov-report=term-missing --cov-report=json:reports/coverage.json
+      - name: Rapport de validation (AC-01 a AC-09)
+        if: matrix.python-version == '3.11'
+        run: python -m sim.run_validation --out reports --check
+      - name: Archiver le rapport
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-validation-d4
+          path: reports/

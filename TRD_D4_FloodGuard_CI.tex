@@ -1,0 +1,867 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\definecolor{fgblue}{HTML}{12305F}
+\definecolor{fgorange}{HTML}{F28C28}
+\definecolor{lvl0}{HTML}{2E9E4F}
+\definecolor{lvl1}{HTML}{E6C200}
+\definecolor{lvl2}{HTML}{F28C28}
+\definecolor{lvl3}{HTML}{C62828}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\lstdefinestyle{code}{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{fgblue}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{fgorange!80!black},
+  numbers=left, numberstyle=\tiny\color{gray}, numbersep=6pt,
+  frame=single, rulecolor=\color{gray!50},
+  breaklines=true, columns=fullflexible, tabsize=2,
+  showstringspaces=false, xleftmargin=1.5em, framexleftmargin=1.5em
+}
+\lstset{style=code}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small FloodGuard CI --- TRD D4}
+\rhead{\small Classification du risque et traitement intelligent}
+\cfoot{\small Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\req}[1]{\textbf{#1}}
+\newcommand{\todo}[1]{\textcolor{lvl3}{\textbf{[À CONFIRMER : #1]}}}
+
+\title{\textcolor{fgblue}{\textbf{FloodGuard CI}}\\[4pt]
+\Large Technical Requirements Document (TRD)\\[2pt]
+\large Département D4 --- Classification du risque et traitement intelligent}
+\author{Chef de département : SORO YINHINNIMAN DIEUDONNE\\
+Classe L3 IMERTEL --- Année académique 2026--2027}
+\date{Version 1.0 --- 29 novembre 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Document} & TRD du module de classification du risque d'inondation (D4)\\
+\textbf{Statut} & Version initiale pour revue (chef de projet, chefs de D2, D3, D5, D6)\\
+\textbf{Référence amont} & Document d'organisation du projet FloodGuard CI (rédigé par GLODÉ AHOSSE JULES DELORES)\\
+\textbf{Équipe D4} & Soro Yinhinniman Dieudonné (chef, développement et intégration IA) ; N'Guessan Konan Prince Yvann (règles et tests) ; Yapi Ange-Hénoch Yann Sylvain (scénarios et validation) ; Nion Junior Charles Jacob Djeou (recherche documentaire et rédaction technique)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+\subsection{Objet du document}
+Ce document spécifie les exigences techniques du module de \textbf{classification du risque d'inondation} de FloodGuard CI, placé sous la responsabilité du département D4. Il décrit ce que le module doit faire, comment il s'intègre au reste du système, comment il sera conçu, testé et validé, et ce que D4 attend des autres départements.
+
+\subsection{Contexte}
+FloodGuard CI est un prototype étudiant composé de capteurs (pluie, niveau d'eau), d'un ESP32, d'un système de communication, d'un serveur avec base de données, d'un tableau de bord, d'alertes (sirène, voyants), d'une alimentation solaire et d'une maquette. D4 reçoit les mesures environnementales et produit \textbf{un niveau de risque sur quatre niveaux}, avec la justification de la décision.
+
+\subsection{Principe directeur}
+Le document d'organisation impose une première version \textbf{explicable et testable}, l'intelligence artificielle n'étant envisagée que si les données et les résultats la justifient. Ce TRD applique ce principe :
+\begin{itemize}
+  \item \textbf{Phase 1 (cœur du livrable)} : moteur de règles déterministe, paramétrable, avec hystérésis et mode dégradé.
+  \item \textbf{Phase 2 (conditionnelle)} : modèle d'apprentissage simple (arbre de décision) entraîné sur données simulées et comparé au moteur de règles ; adopté seulement s'il apporte un gain mesuré sans perdre l'explicabilité.
+\end{itemize}
+
+\subsection{Périmètre}
+\begin{tabularx}{\textwidth}{@{}L{0.18\textwidth}X@{}}
+\toprule
+\textbf{Dans le périmètre} & Validation et nettoyage des mesures reçues ; calcul des indicateurs dérivés ; classification en 4 niveaux ; hystérésis ; mode dégradé ; explication de la décision ; configuration des seuils ; simulateur de scénarios ; jeux de tests ; rapport de validation ; interface d'appel (bibliothèque et service) ; documentation.\\
+\midrule
+\textbf{Hors périmètre} & Acquisition physique des mesures (D1, D2) ; transport, API générale et base de données (D3) ; affichage (D5) ; sirène, voyants et énergie (D6) ; maquette (D7). D4 fournit les niveaux et conditions de déclenchement, pas le pilotage matériel.\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Définitions}
+\begin{tabularx}{\textwidth}{@{}L{0.22\textwidth}X@{}}
+\toprule
+\textbf{Terme} & \textbf{Définition}\\
+\midrule
+Mesure & Un enregistrement horodaté envoyé par un nœud ESP32 (niveau d'eau, pluie, état des capteurs).\\
+Niveau de risque & Entier de 0 à 3 : 0 Normal, 1 Vigilance, 2 Alerte, 3 Danger.\\
+Hystérésis & Mécanisme évitant les oscillations du niveau autour d'un seuil.\\
+Mode dégradé & Fonctionnement avec des données partielles ou un capteur défaillant.\\
+Golden file & Jeu de tests (entrées et sorties attendues) partagé pour garantir la même décision dans toutes les implémentations.\\
+\bottomrule
+\end{tabularx}
+
+%=====================================================================
+\section{Analyse des dépendances : ce dont D4 a besoin des autres départements}\label{sec:deps}
+%=====================================================================
+D4 se situe au milieu de la chaîne : il consomme les données de D3 (issues de D2 et D1) et alimente D5 et D6.
+
+\begin{center}
+\begin{tikzpicture}[node distance=1.0cm and 1.0cm,
+  box/.style={draw=fgblue,fill=fgblue!8,rounded corners,minimum width=1.8cm,minimum height=0.9cm,align=center,font=\small},
+  mine/.style={draw=fgorange,fill=fgorange!20,rounded corners,minimum width=2.2cm,minimum height=1.1cm,align=center,font=\small\bfseries,line width=1.2pt},
+  arr/.style={-{Stealth},thick}]
+  \node[box] (d1) {D1\\Capteurs};
+  \node[box,right=of d1] (d2) {D2\\ESP32};
+  \node[box,right=of d2] (d3) {D3\\Réseau\\Serveur};
+  \node[mine,right=of d3] (d4) {D4\\Classification};
+  \node[box,above right=0.5cm and 1.0cm of d4] (d5) {D5\\Tableau\\de bord};
+  \node[box,below right=0.5cm and 1.0cm of d4] (d6) {D6\\Alertes};
+  \draw[arr] (d1) -- (d2);
+  \draw[arr] (d2) -- (d3);
+  \draw[arr] (d3) -- (d4);
+  \draw[arr] (d4) -- (d5);
+  \draw[arr] (d4) -- (d6);
+  \node[box,below=1.2cm of d3] (d7) {D7\\Maquette, essais};
+  \draw[arr,dashed] (d7) -- (d4);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Besoins détaillés par département}
+\small
+\begin{longtable}{@{}L{0.09\textwidth}L{0.40\textwidth}L{0.40\textwidth}@{}}
+\toprule
+\textbf{Dépt.} & \textbf{Ce que D4 demande} & \textbf{Pourquoi}\\
+\midrule
+\endhead
+\textbf{D1} &
+(1) Type exact du capteur de pluie (pluviomètre à auget basculeur, module de détection, autre) et grandeur réellement mesurée ;
+(2) plage, résolution, précision et temps de réponse du capteur de niveau ;
+(3) courbe de calibration : valeur brute $\rightarrow$ hauteur en cm ;
+(4) comportement en cas de panne (valeur figée, 0, valeur extrême) ;
+(5) fiches de test des capteurs. &
+Le type de capteur de pluie décide si l'intensité en mm/h est calculable ou si seule une détection binaire existe. Les seuils ne peuvent être définis sans plage et résolution. Les modes de panne servent à écrire les règles de validation.\\
+\midrule
+\textbf{D2} &
+(1) Format JSON documenté des messages (champs, unités, types) ;
+(2) période d'échantillonnage et d'envoi ;
+(3) horodatage fiable (NTP ou RTC), numéro de séquence ;
+(4) codes d'erreur de lecture et indicateurs d'état des capteurs ;
+(5) décision sur le lieu d'exécution des règles (serveur seul, ou aussi sur l'ESP32) ;
+(6) tension batterie. &
+La fenêtre glissante et la vitesse de montée exigent un horodatage et une période connus. Le mode dégradé repose sur les indicateurs d'état. L'exécution locale conditionne l'autonomie des alertes en cas de coupure réseau.\\
+\midrule
+\textbf{D3} &
+(1) Protocole retenu (HTTP, MQTT) et latence attendue ;
+(2) point d'entrée par lequel D4 reçoit les mesures (appel de bibliothèque ou service) ;
+(3) schéma de base de données pour stocker niveaux, raisons, version de configuration ;
+(4) accès à l'historique (dernières $N$ mesures par nœud) ;
+(5) gestion des mesures en doublon, en retard ou manquantes ;
+(6) mécanisme d'authentification vers le service D4. &
+Le moteur a un état (fenêtre, niveau courant). Il doit pouvoir être reconstruit après redémarrage à partir de l'historique. L'audit des décisions suppose un stockage.\\
+\midrule
+\textbf{D5} &
+(1) Champs attendus pour l'affichage (niveau, libellé, couleur, raisons, horodatage) ;
+(2) fréquence de rafraîchissement ;
+(3) besoin ou non d'un historique de niveaux et d'événements de changement. &
+Fixer le contrat de sortie dès maintenant évite des remaniements. D5 peut développer avec des sorties simulées par D4.\\
+\midrule
+\textbf{D6} &
+(1) Correspondance niveau $\rightarrow$ action (voyant, sirène, notification) ;
+(2) délais maximaux acceptables entre changement de niveau et alerte ;
+(3) contraintes de consommation si le calcul tourne sur l'ESP32 ;
+(4) règles d'acquittement et de coupure de la sirène. &
+D4 fournit les conditions de déclenchement ; D6 décide de la réponse matérielle. Il faut éviter une sirène qui s'active et se coupe en boucle.\\
+\midrule
+\textbf{D7} &
+(1) Emplacement et hauteur de référence (zéro) du capteur de niveau sur la maquette ;
+(2) hauteur maximale de la cuve ou du bac d'essai ;
+(3) dispositif de simulation de pluie et de montée d'eau pour les essais ;
+(4) créneaux d'essais d'intégration. &
+Les seuils de niveau sont relatifs à la géométrie de la maquette. Le banc d'essai permet de valider les règles sur des mesures réelles.\\
+\midrule
+\textbf{Chef de projet} &
+(1) Arbitrage sur les conventions communes (unités, fuseau horaire, nommage) ;
+(2) validation de la définition des 4 niveaux avec l'encadreur ;
+(3) date de la première intégration. &
+Garantir une seule définition des niveaux dans tout le système.\\
+\bottomrule
+\end{longtable}
+\normalsize
+
+\subsection{Priorité des dépendances}
+\begin{tabularx}{\textwidth}{@{}L{0.11\textwidth}Xl@{}}
+\toprule
+\textbf{Réf.} & \textbf{Dépendance} & \textbf{Priorité}\\
+\midrule
+DEP-01 & D1 : type du capteur de pluie et grandeur mesurée & Critique\\
+DEP-02 & D1 et D7 : plage du capteur de niveau et hauteur de référence & Critique\\
+DEP-03 & D2 : format de message, période d'échantillonnage, horodatage & Critique\\
+DEP-04 & D2 et D6 : lieu d'exécution (ESP32 ou serveur) & Haute\\
+DEP-05 & D3 : mode d'appel de D4 et accès à l'historique & Haute\\
+DEP-06 & D6 : correspondance niveau $\rightarrow$ action & Haute\\
+DEP-07 & D5 : champs d'affichage attendus & Moyenne\\
+DEP-08 & D7 : banc d'essai de simulation & Moyenne\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Ce que D4 fournit aux autres}
+\begin{tabularx}{\textwidth}{@{}L{0.1\textwidth}X@{}}
+\toprule
+\textbf{Vers} & \textbf{Livrable}\\
+\midrule
+D3 & Bibliothèque Python et service d'évaluation ; schéma des champs à stocker.\\
+D5 & Contrat de sortie, jeu de sorties simulées pour le développement de l'interface, définition des couleurs et libellés.\\
+D6 & Tableau niveaux/conditions de déclenchement, règles de hystérésis, golden files pour tester les alertes.\\
+D2 & Règles de décision lisibles, éventuellement portables en C++ pour exécution locale, golden files.\\
+D1, D7 & Besoins en essais (scénarios de montée d'eau et de pluie à reproduire sur la maquette).\\
+\bottomrule
+\end{tabularx}
+
+%=====================================================================
+\section{Ce que D4 peut commencer immédiatement}
+%=====================================================================
+Conformément au paragraphe « Travail en parallèle » du document d'organisation, D4 peut définir les niveaux de risque et préparer des scénarios de simulation sans attendre le matériel.
+
+\begin{longtable}{@{}L{0.06\textwidth}L{0.47\textwidth}L{0.17\textwidth}L{0.2\textwidth}@{}}
+\toprule
+\textbf{Réf.} & \textbf{Action} & \textbf{Responsable} & \textbf{Dépend de}\\
+\midrule
+\endhead
+A1 & Rédiger et faire valider la définition des 4 niveaux (signification, conséquence attendue, public concerné) & Soro & Aucune\\
+A2 & Revue documentaire : seuils pluie (mm/h, cumuls), vitesses de montée, pratiques d'alerte crue (météorologie, protection civile), références ivoiriennes (Abidjan) & Nion & Aucune\\
+A3 & Définir le contrat d'entrée et de sortie (JSON) et le publier à D2, D3, D5, D6 pour retours & Soro & Aucune\\
+A4 & Mettre en place le dépôt Git, la structure du projet, l'intégration continue (tests automatiques) & Soro & Aucune\\
+A5 & Implémenter la version 0 du moteur de règles avec seuils provisoires en fichier de configuration & Prince Yvann, Soro & A1, A3\\
+A6 & Écrire le simulateur de séries temporelles et les 12 scénarios de référence (section~\ref{sec:scenarios}) & Yann Sylvain & A3\\
+A7 & Écrire les tests unitaires et les premiers golden files & Prince Yvann & A5, A6\\
+A8 & Produire des sorties simulées pour D5 (fichier JSON de 24 h simulées) & Yann Sylvain & A3, A6\\
+A9 & Préparer la liste de questions à D1, D2, D3, D6, D7 (section~\ref{sec:deps}) et les envoyer par le chef de projet & Soro, Nion & Aucune\\
+A10 & Rédiger le protocole d'essais D4 pour la maquette (scénarios à reproduire avec D7) & Yann Sylvain, Nion & A6\\
+A11 & Préparer l'environnement de calibration des seuils (notebook d'analyse, graphes) & Soro & A6\\
+A12 & Rédiger la justification des choix techniques (règles contre IA) & Nion & A2\\
+\bottomrule
+\end{longtable}
+
+\subsection*{Tâches qui doivent attendre}
+\begin{itemize}
+  \item Fixer les seuils définitifs de niveau d'eau : dépend de DEP-02 (plage du capteur et géométrie de la maquette).
+  \item Calculer l'intensité de pluie : dépend de DEP-01 (type de capteur de pluie).
+  \item Porter les règles en C++ : dépend de DEP-04 (décision d'exécution locale).
+  \item Calibration sur mesures réelles : dépend de la disponibilité du lot 1 de matériel.
+\end{itemize}
+
+%=====================================================================
+\section{Exigences}
+%=====================================================================
+\subsection{Hypothèses et contraintes}
+\begin{itemize}
+  \item H1 : un nœud ESP32 envoie une mesure toutes les $T_s$ secondes ; valeur provisoire $T_s = 10$ s \todo{D2}.
+  \item H2 : le niveau d'eau est fourni en centimètres par rapport à un zéro de référence \todo{D1, D7}.
+  \item H3 : la pluie est fournie soit sous forme d'intensité (mm/h), soit sous forme d'impulsions d'un pluviomètre à auget basculeur ; à défaut, sous forme d'un indicateur binaire \todo{D1}.
+  \item H4 : le prototype fonctionne sur une maquette ; les seuils sont donc des paramètres de configuration et non des constantes de code.
+  \item H5 : la plateforme de développement de D4 est Python 3.11 ou supérieur ; aucune dépendance à un service externe payant.
+  \item C1 : une première version explicable et testable est prioritaire sur toute approche d'IA.
+  \item C2 : le moteur ne doit jamais abaisser un niveau sur la base de données manquantes.
+\end{itemize}
+
+\subsection{Les quatre niveaux de risque}\label{sec:niveaux}
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}clXX@{}}
+\toprule
+\textbf{N} & \textbf{Libellé} & \textbf{Signification} & \textbf{Réponse attendue (à valider avec D6)}\\
+\midrule
+\textcolor{lvl0}{\textbf{0}} & Normal & Aucun risque identifié & Voyant vert, surveillance\\
+\textcolor{lvl1}{\textbf{1}} & Vigilance & Conditions défavorables, évolution à surveiller & Voyant jaune, mention sur le tableau de bord\\
+\textcolor{lvl2}{\textbf{2}} & Alerte & Risque réel, montée d'eau significative & Voyant orange, notification à distance\\
+\textcolor{lvl3}{\textbf{3}} & Danger & Inondation imminente ou en cours & Voyant rouge, sirène, notification prioritaire\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Exigences fonctionnelles}
+\small
+\begin{longtable}{@{}L{0.08\textwidth}L{0.68\textwidth}L{0.13\textwidth}@{}}
+\toprule
+\textbf{ID} & \textbf{Exigence} & \textbf{Priorité}\\
+\midrule
+\endhead
+FR-01 & Le module doit accepter une mesure conforme au contrat d'entrée (section~\ref{sec:interfaces}) et retourner une décision conforme au contrat de sortie. & Must\\
+FR-02 & Le module doit valider chaque mesure : champs obligatoires, types, plages physiques, horodatage non futur, doublons (même nœud et même numéro de séquence). Une mesure invalide est rejetée avec un motif et ne modifie pas l'état. & Must\\
+FR-03 & Le module doit calculer les indicateurs dérivés : niveau lissé (médiane glissante sur 3 mesures), vitesse de montée (cm/min sur fenêtre de 5 min), cumuls de pluie sur 1 h, 3 h et 24 h. & Must\\
+FR-04 & Le module doit attribuer un niveau de 0 à 3 selon les règles de la section~\ref{sec:regles}. & Must\\
+FR-05 & Le passage à un niveau supérieur doit être confirmé par au moins 2 mesures consécutives, sauf pour le niveau 3 (voir règle R-08). & Must\\
+FR-06 & Le retour à un niveau inférieur doit respecter une marge d'hystérésis et une durée minimale de maintien. & Must\\
+FR-07 & Le module doit fournir pour chaque décision la liste des règles déclenchées et des valeurs d'entrée utilisées. & Must\\
+FR-08 & Le module doit fonctionner en mode dégradé lorsqu'un capteur est invalide ou absent, et le signaler dans la sortie. & Must\\
+FR-09 & Si toutes les données utiles sont indisponibles, le niveau courant est maintenu (jamais abaissé), l'état est « DONNEES\_INSUFFISANTES » et un indicateur d'alerte technique est positionné. & Must\\
+FR-10 & Les seuils et paramètres doivent être lus depuis un fichier de configuration versionné ; la version est incluse dans chaque décision. & Must\\
+FR-11 & Chaque décision doit être journalisable (entrées, sorties, version de configuration, version du code). & Should\\
+FR-12 & Un événement de changement de niveau doit être produit (ancien niveau, nouveau niveau, cause, horodatage) pour D5 et D6. & Should\\
+FR-13 & Le module doit être utilisable comme bibliothèque Python et comme service HTTP minimal. & Should\\
+FR-14 & Un simulateur doit générer des séries temporelles de scénarios paramétrables et reproductibles (graine aléatoire). & Must\\
+FR-15 & Un rapport de validation doit être généré automatiquement (matrice de confusion, rappel par niveau, délai de détection, nombre de faux changements). & Should\\
+FR-16 & Un état persistant (fenêtre, niveau courant) doit pouvoir être reconstruit à partir de l'historique après redémarrage. & Should\\
+FR-17 & (Phase 2) Un modèle d'apprentissage simple peut être entraîné et comparé au moteur de règles sur les mêmes scénarios. & Could\\
+\bottomrule
+\end{longtable}
+\normalsize
+
+\subsection{Exigences non fonctionnelles}
+\begin{tabularx}{\textwidth}{@{}L{0.09\textwidth}X@{}}
+\toprule
+\textbf{ID} & \textbf{Exigence}\\
+\midrule
+NFR-01 & \textbf{Déterminisme} : à entrées et configuration identiques, la sortie est identique.\\
+NFR-02 & \textbf{Performance} : une évaluation en moins de 100 ms sur un ordinateur portable standard ; moins de 10 ms pour la bibliothèque seule.\\
+NFR-03 & \textbf{Explicabilité} : toute décision est justifiable par une ou plusieurs règles nommées.\\
+NFR-04 & \textbf{Sûreté} : en cas de doute, le système ne sous-estime pas le risque (priorité à la limitation des faux négatifs).\\
+NFR-05 & \textbf{Testabilité} : couverture de tests supérieure ou égale à 85 \% du moteur ; tous les scénarios de référence automatisés.\\
+NFR-06 & \textbf{Portabilité} : logique du moteur écrite sans dépendance lourde, pour permettre un portage en C++ sur ESP32.\\
+NFR-07 & \textbf{Maintenabilité} : code typé, documenté, formaté automatiquement, structure modulaire.\\
+NFR-08 & \textbf{Sécurité} : validation stricte des entrées ; aucun secret dans le dépôt ; authentification du service par jeton fourni par D3.\\
+NFR-09 & \textbf{Traçabilité} : toute modification de seuil est versionnée et justifiée dans un journal de décisions.\\
+NFR-10 & \textbf{Documentation} : un guide d'utilisation et un guide de configuration en français.\\
+\bottomrule
+\end{tabularx}
+
+%=====================================================================
+\section{Architecture}
+%=====================================================================
+\subsection{Vue d'ensemble}
+Le module est organisé en cinq composants indépendants et testables isolément.
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.55cm,
+  blk/.style={draw=fgblue,fill=fgblue!8,rounded corners,minimum width=3.2cm,minimum height=0.8cm,align=center,font=\small},
+  arr/.style={-{Stealth},thick}]
+  \node[blk] (in) {Mesure (contrat d'entrée)};
+  \node[blk,below=of in] (val) {1. Validation et nettoyage};
+  \node[blk,below=of val] (feat) {2. Indicateurs dérivés\\(fenêtre glissante, cumuls, vitesse)};
+  \node[blk,below=of feat] (cls) {3. Classifieur à règles};
+  \node[blk,below=of cls] (hys) {4. Hystérésis et confirmation};
+  \node[blk,below=of hys] (out) {5. Sortie : niveau, raisons, événement};
+  \node[blk,right=2.2cm of feat,fill=fgorange!20,draw=fgorange] (cfg) {Configuration\\(YAML versionné)};
+  \node[blk,right=2.2cm of hys,fill=fgorange!20,draw=fgorange] (st) {État par nœud\\(persisté par D3)};
+  \foreach \a/\b in {in/val,val/feat,feat/cls,cls/hys,hys/out} \draw[arr] (\a) -- (\b);
+  \draw[arr,dashed] (cfg) -- (cls);
+  \draw[arr,dashed] (cfg) -- (val);
+  \draw[arr,dashed] (st) -- (hys);
+  \draw[arr,dashed] (st) -- (feat);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Choix techniques}
+\begin{tabularx}{\textwidth}{@{}L{0.22\textwidth}L{0.28\textwidth}X@{}}
+\toprule
+\textbf{Domaine} & \textbf{Choix} & \textbf{Justification}\\
+\midrule
+Langage & Python 3.11+ & Maîtrisé par l'équipe, rapide à tester, bibliothèques de simulation.\\
+Modèles de données & \texttt{dataclasses} ou \texttt{pydantic} & Validation des entrées et sorties.\\
+Configuration & YAML & Lisible par tous les membres, versionnable.\\
+Tests & \texttt{pytest}, \texttt{hypothesis} & Tests unitaires et tests par propriétés.\\
+Simulation et analyse & \texttt{numpy}, \texttt{pandas}, \texttt{matplotlib} & Génération de séries, graphes pour le rapport.\\
+Service (optionnel) & \texttt{FastAPI} & Service HTTP minimal si D3 préfère un appel réseau.\\
+Phase 2 & \texttt{scikit-learn} & Arbre de décision interprétable.\\
+Qualité & \texttt{ruff}, \texttt{mypy}, Git et CI (GitHub Actions) & Qualité et reproductibilité.\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Lieu d'exécution : décision à prendre avec D2, D3 et D6}
+\begin{tabularx}{\textwidth}{@{}L{0.2\textwidth}XX@{}}
+\toprule
+\textbf{Option} & \textbf{Avantages} & \textbf{Inconvénients}\\
+\midrule
+A. Serveur uniquement & Simple, facile à modifier, journalisation complète & Alertes locales impossibles si le réseau tombe\\
+B. ESP32 uniquement & Autonomie totale des alertes & Difficile à ajuster, pas d'historique long, plus de développement\\
+C. Hybride (\textbf{recommandée}) & Le serveur est la référence (historique, explication, tableau de bord) ; l'ESP32 applique une version simplifiée des mêmes règles pour la sirène locale & Deux implémentations à maintenir, d'où l'usage obligatoire de golden files communs\\
+\bottomrule
+\end{tabularx}
+\medskip
+
+\noindent\textbf{Recommandation :} option C. Pour la première version, seule la partie serveur est livrée ; la spécification des règles est écrite pour être portable (NFR-06).
+
+\subsection{Structure du dépôt}
+\begin{lstlisting}[language=,numbers=none]
+floodguard-d4/
+  README.md
+  pyproject.toml
+  config/
+    thresholds.yaml        # seuils et parametres (versionne)
+  src/floodguard_risk/
+    models.py              # Measurement, Decision, Event
+    validation.py          # controle des entrees
+    features.py            # fenetre glissante, cumuls, vitesse
+    rules.py               # regles de classification
+    hysteresis.py          # confirmation et maintien
+    engine.py              # orchestration (evaluate)
+    config.py              # chargement et verification du YAML
+    api.py                 # service HTTP optionnel
+  sim/
+    scenarios.py           # generateur de scenarios
+    run_validation.py      # rapport de validation
+  tests/
+    unit/  scenarios/  golden/
+  docs/
+    decisions.md           # journal des choix de seuils
+\end{lstlisting}
+
+%=====================================================================
+\section{Interfaces}\label{sec:interfaces}
+%=====================================================================
+\subsection{Contrat d'entrée (proposition à valider avec D2 et D3)}
+\begin{lstlisting}[language=,numbers=none]
+{
+  "node_id": "FG-NODE-01",
+  "seq": 10452,
+  "ts": "2026-12-15T14:03:10Z",
+  "water_level_cm": 18.4,
+  "rain_mm_h": 12.0,
+  "rain_pulses": 3,
+  "sensor_status": {"water": "OK", "rain": "OK"},
+  "battery_v": 3.92
+}
+\end{lstlisting}
+
+\begin{tabularx}{\textwidth}{@{}L{0.22\textwidth}L{0.12\textwidth}L{0.15\textwidth}X@{}}
+\toprule
+\textbf{Champ} & \textbf{Type} & \textbf{Obligatoire} & \textbf{Remarque}\\
+\midrule
+\texttt{node\_id} & chaîne & oui & Identifiant du nœud\\
+\texttt{seq} & entier & oui & Numéro de séquence croissant, sert à détecter doublons et pertes\\
+\texttt{ts} & ISO 8601 UTC & oui & Horodatage de la mesure\\
+\texttt{water\_level\_cm} & réel & oui & Hauteur au-dessus du zéro de référence\\
+\texttt{rain\_mm\_h} & réel & non & Absent si le capteur ne donne pas d'intensité\\
+\texttt{rain\_pulses} & entier & non & Impulsions depuis la dernière mesure si pluviomètre à auget\\
+\texttt{sensor\_status} & objet & oui & Valeurs : \texttt{OK}, \texttt{FAULT}, \texttt{ABSENT}\\
+\texttt{battery\_v} & réel & non & Informatif\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Contrat de sortie}
+\begin{lstlisting}[language=,numbers=none]
+{
+  "node_id": "FG-NODE-01",
+  "ts": "2026-12-15T14:03:10Z",
+  "level": 2,
+  "label": "ALERTE",
+  "status": "NOMINAL",
+  "level_changed": true,
+  "previous_level": 1,
+  "reasons": [
+    {"rule": "R-03", "text": "Niveau d'eau 18.4 cm >= seuil alerte 15 cm"},
+    {"rule": "R-06", "text": "Pluie forte et montee 1.2 cm/min : escalade"}
+  ],
+  "indicators": {
+    "water_level_smooth_cm": 18.2,
+    "rise_rate_cm_min": 1.2,
+    "rain_1h_mm": 24.5, "rain_3h_mm": 41.0, "rain_24h_mm": 55.0
+  },
+  "data_quality": {"water": "OK", "rain": "OK"},
+  "config_version": "0.1.0",
+  "engine_version": "0.1.0"
+}
+\end{lstlisting}
+
+\begin{itemize}
+  \item \texttt{status} $\in$ \{\texttt{NOMINAL}, \texttt{DEGRADE}, \texttt{DONNEES\_INSUFFISANTES}, \texttt{MESURE\_REJETEE}\}.
+  \item Les couleurs sont fixées côté D5 ; D4 fournit seulement le niveau et le libellé.
+\end{itemize}
+
+\subsection{Interface de service (optionnelle)}
+\begin{tabularx}{\textwidth}{@{}L{0.14\textwidth}L{0.34\textwidth}X@{}}
+\toprule
+\textbf{Méthode} & \textbf{Chemin} & \textbf{Rôle}\\
+\midrule
+POST & \texttt{/v1/evaluate} & Évalue une mesure, retourne la décision\\
+GET & \texttt{/v1/state/\{node\_id\}} & État courant du nœud (niveau, fenêtre)\\
+GET & \texttt{/v1/config} & Version et contenu de la configuration active\\
+GET & \texttt{/v1/health} & Vérification de disponibilité\\
+\bottomrule
+\end{tabularx}
+
+%=====================================================================
+\section{Spécification du moteur de classification}\label{sec:regles}
+%=====================================================================
+\subsection{Indicateurs calculés}
+\begin{tabularx}{\textwidth}{@{}L{0.17\textwidth}L{0.15\textwidth}X@{}}
+\toprule
+\textbf{Indicateur} & \textbf{Symbole} & \textbf{Définition}\\
+\midrule
+Niveau lissé & $h$ & Médiane des 3 dernières valeurs valides de \texttt{water\_level\_cm}\\
+Vitesse de montée & $v$ & Pente (cm/min) d'une régression linéaire sur la fenêtre de 5 min\\
+Intensité de pluie & $I$ & \texttt{rain\_mm\_h} si fourni, sinon dérivée des impulsions et du volume d'auget\\
+Cumuls & $P_{1},P_{3},P_{24}$ & Somme des précipitations sur 1 h, 3 h, 24 h\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Seuils provisoires}\label{sec:seuils}
+\textbf{Ces valeurs sont des hypothèses de départ} destinées à rendre le moteur exécutable. Elles seront recalibrées après les réponses de D1 et D7 puis sur le banc d'essai (section~\ref{sec:calibration}). Les seuils de niveau d'eau dépendent entièrement de la géométrie de la maquette ; ils sont ici exprimés pour une cuve de test de 30 cm de hauteur utile.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}L{0.30\textwidth}cccX@{}}
+\toprule
+\textbf{Paramètre} & \textbf{Niv. 1} & \textbf{Niv. 2} & \textbf{Niv. 3} & \textbf{Unité et statut}\\
+\midrule
+Niveau d'eau $h$ & 8 & 15 & 22 & cm, \todo{D1, D7}\\
+Intensité de pluie $I$ & 2{,}5 & 10 & 30 & mm/h, hypothèse issue de la revue documentaire\\
+Cumul $P_3$ & 20 & 50 & 100 & mm, hypothèse\\
+Vitesse de montée $v$ & 0{,}2 & 0{,}8 & 2{,}0 & cm/min, hypothèse de maquette\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Paramètres de stabilité : confirmation à la hausse $k_{\uparrow}=2$ mesures ; marge d'hystérésis $\delta = 10\,\%$ du seuil ; maintien minimal à la baisse $T_{\downarrow}=5$ min ; nombre de mesures consécutives sous le seuil pour descendre $k_{\downarrow}=6$.
+
+\subsection{Règles de classification}
+Soit $N_h$, $N_I$, $N_P$, $N_v$ les niveaux partiels obtenus en comparant $h$, $I$, $P_3$ et $v$ à leurs seuils respectifs (0 si sous le seuil 1).
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}L{0.08\textwidth}X@{}}
+\toprule
+\textbf{ID} & \textbf{Règle}\\
+\midrule
+R-01 & Le niveau d'eau est la référence principale : $N_{base} = N_h$.\\
+R-02 & Le cumul de pluie peut relever le niveau d'un cran au plus : si $N_P \ge 2$ alors $N_{base} \leftarrow \max(N_{base}, 1)$ ; si $N_P = 3$ alors $N_{base} \leftarrow \max(N_{base}, 2)$.\\
+R-03 & Seuil de niveau d'eau : $N_h$ est attribué selon la table des seuils.\\
+R-04 & Pluie intense seule (sans montée d'eau) : si $N_I \ge 2$ alors $N_{base} \leftarrow \max(N_{base}, 1)$.\\
+R-05 & Montée rapide : si $N_v \ge 2$ et $N_{base} \ge 1$ alors $N_{base} \leftarrow N_{base}+1$ (plafonné à 3).\\
+R-06 & Escalade pluie et montée : si $N_I \ge 2$ et $N_v \ge 2$ alors $N_{base} \leftarrow \max(N_{base}, 2)$.\\
+R-07 & Le niveau ne peut jamais être inférieur à $N_h$ (la mesure directe prime sur les indicateurs indirects).\\
+R-08 & Niveau 3 : confirmé si $h \ge$ seuil~3 sur 2 mesures parmi les 3 dernières (pas besoin de $k_\uparrow$ consécutifs).\\
+R-09 & Capteur de niveau en panne : le niveau est calculé à partir de la pluie et du cumul seulement, plafonné à 2, statut \texttt{DEGRADE}.\\
+R-10 & Capteur de pluie en panne : le niveau est calculé à partir de $h$ et $v$ seulement, statut \texttt{DEGRADE}.\\
+R-11 & Les deux capteurs invalides ou aucune mesure depuis plus de $3\,T_s$ : maintien du niveau courant, statut \texttt{DONNEES\_INSUFFISANTES}, alerte technique.\\
+R-12 & Une valeur hors plage physique ou un saut supérieur à 15 cm entre deux mesures est écartée (valeur aberrante) ; trois écarts consécutifs de même sens sont acceptés comme changement réel.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Algorithme d'évaluation}
+\begin{lstlisting}[language=Python]
+def evaluate(state, m, cfg):
+    ok, reason = validate(m, state, cfg)          # R-12, doublons, plages
+    if not ok:
+        return rejected(state, m, reason)
+
+    state.window.append(m)                        # fenetre glissante
+    f = compute_features(state.window, cfg)       # h, v, I, P1, P3, P24
+    quality = data_quality(m, state, cfg)         # OK / FAULT / ABSENT
+
+    if quality.all_invalid():                     # R-11
+        return keep_level(state, "DONNEES_INSUFFISANTES")
+
+    proposed, reasons = apply_rules(f, quality, cfg)   # R-01 a R-10
+    final, changed = apply_hysteresis(
+        state, proposed, f, cfg)                  # confirmation, maintien
+
+    event = make_event(state, final, reasons) if changed else None
+    state.level = final
+    return Decision(final, reasons, f, quality, event, cfg.version)
+\end{lstlisting}
+
+\subsection{Hystérésis}
+\begin{itemize}
+  \item \textbf{Hausse} : le niveau proposé doit être $>$ au niveau courant pendant $k_\uparrow$ mesures consécutives (R-08 fait exception pour le niveau 3).
+  \item \textbf{Baisse} : le niveau n'est abaissé d'un cran que si $h$ reste sous le seuil du niveau courant moins $\delta$ pendant $k_\downarrow$ mesures et $T_\downarrow$ minutes. La baisse se fait \emph{cran par cran} (3 $\rightarrow$ 2 $\rightarrow$ 1 $\rightarrow$ 0).
+  \item \textbf{Anti-oscillation} : au plus un changement de niveau par minute, sauf montée vers 3.
+\end{itemize}
+
+\subsection{Squelette de code (extrait)}
+\begin{lstlisting}[language=Python]
+from dataclasses import dataclass
+from typing import Optional
+
+@dataclass(frozen=True)
+class Thresholds:
+    water_cm: tuple      # (t1, t2, t3)
+    rain_mm_h: tuple
+    rain_3h_mm: tuple
+    rise_cm_min: tuple
+
+def level_from(value: Optional[float], t: tuple) -> int:
+    """Retourne 0..3 selon les seuils t = (t1, t2, t3)."""
+    if value is None:
+        return 0
+    return sum(value >= s for s in t)
+
+def apply_rules(f, quality, cfg):
+    th = cfg.thresholds
+    n_h = level_from(f.water_cm, th.water_cm) if quality.water_ok else 0
+    n_i = level_from(f.rain_mm_h, th.rain_mm_h) if quality.rain_ok else 0
+    n_p = level_from(f.rain_3h_mm, th.rain_3h_mm) if quality.rain_ok else 0
+    n_v = level_from(f.rise_cm_min, th.rise_cm_min) if quality.water_ok else 0
+
+    level, reasons = n_h, []
+    if n_p >= 2: level = max(level, 1 if n_p == 2 else 2)
+    if n_i >= 2: level = max(level, 1)
+    if n_v >= 2 and level >= 1: level = min(level + 1, 3)
+    if n_i >= 2 and n_v >= 2:   level = max(level, 2)
+    level = max(level, n_h)                      # R-07
+    if not quality.water_ok:     level = min(level, 2)   # R-09
+    return level, reasons
+\end{lstlisting}
+
+%=====================================================================
+\section{Modèle de données et persistance}
+%=====================================================================
+\begin{tabularx}{\textwidth}{@{}L{0.25\textwidth}X@{}}
+\toprule
+\textbf{Table (à implémenter par D3)} & \textbf{Champs proposés}\\
+\midrule
+\texttt{risk\_decisions} & \texttt{id}, \texttt{node\_id}, \texttt{ts}, \texttt{level}, \texttt{status}, \texttt{reasons\_json}, \texttt{indicators\_json}, \texttt{config\_version}, \texttt{engine\_version}\\
+\texttt{risk\_events} & \texttt{id}, \texttt{node\_id}, \texttt{ts}, \texttt{previous\_level}, \texttt{new\_level}, \texttt{cause}\\
+\texttt{risk\_state} & \texttt{node\_id}, \texttt{level}, \texttt{last\_seq}, \texttt{last\_change\_ts}, \texttt{window\_json}\\
+\bottomrule
+\end{tabularx}
+\medskip
+
+Le moteur est \emph{avec état}. Après un redémarrage, l'état est reconstruit à partir de \texttt{risk\_state} ou, à défaut, en rejouant les mesures des 24 dernières heures (FR-16).
+
+%=====================================================================
+\section{Simulation, jeux de données et scénarios}\label{sec:scenarios}
+%=====================================================================
+Le simulateur génère, pour un nœud, des séries de niveau d'eau et de pluie à pas de $T_s$, avec bruit gaussien et défauts injectables. Chaque scénario est reproductible (graine) et associé à une \textbf{vérité terrain} : le niveau attendu à chaque instant, défini par les experts de D4 à partir des définitions de la section~\ref{sec:niveaux}.
+
+\small
+\begin{longtable}{@{}L{0.07\textwidth}L{0.30\textwidth}L{0.55\textwidth}@{}}
+\toprule
+\textbf{ID} & \textbf{Scénario} & \textbf{Comportement attendu}\\
+\midrule
+\endhead
+S01 & Temps normal & Niveau 0 pendant toute la durée\\
+S02 & Pluie faible prolongée & Niveau 0 ou 1, aucune alerte\\
+S03 & Averse brève intense, sans montée & Niveau 1 maximum, retour à 0\\
+S04 & Montée lente progressive & Passage 0, 1, 2 avec délai raisonnable\\
+S05 & Montée rapide avec forte pluie & Niveau 3 atteint, délai de détection inférieur à 1 min après franchissement du seuil\\
+S06 & Bruit et pics isolés du capteur & Aucun changement de niveau dû aux pics\\
+S07 & Panne du capteur de niveau & Statut dégradé, niveau plafonné à 2 selon R-09\\
+S08 & Panne du capteur de pluie & Statut dégradé, niveau fondé sur $h$ et $v$\\
+S09 & Oscillation autour d'un seuil & Pas plus d'un changement par minute, pas de clignotement\\
+S10 & Décrue progressive & Descente cran par cran, avec hystérésis\\
+S11 & Perte de données (trous de 1 à 5 min) & Niveau maintenu, statut \texttt{DONNEES\_INSUFFISANTES}, jamais abaissé\\
+S12 & Montée d'eau sans pluie locale (crue amont) & Niveau déterminé par $h$ et $v$ seul\\
+\bottomrule
+\end{longtable}
+\normalsize
+
+%=====================================================================
+\section{Plan de validation et de tests}
+%=====================================================================
+\subsection{Niveaux de tests}
+\begin{tabularx}{\textwidth}{@{}L{0.2\textwidth}X@{}}
+\toprule
+\textbf{Niveau} & \textbf{Contenu}\\
+\midrule
+Unitaires & Chaque règle R-01 à R-12 a au moins un test passant et un test limite (valeur exactement au seuil, juste en dessous)\\
+Propriétés & Avec \texttt{hypothesis} : le niveau est toujours entre 0 et 3 ; à $h$ croissant à pluie constante, le niveau ne diminue jamais ; aucune exception pour des entrées arbitraires\\
+Scénarios & Exécution des 12 scénarios avec comparaison à la vérité terrain\\
+Golden files & Fichiers d'entrée et de sortie figés, partagés avec D2, D3 et D6 pour vérifier la parité des implémentations\\
+Intégration & Chaîne D2 $\rightarrow$ D3 $\rightarrow$ D4 $\rightarrow$ D5 et D6 avec données simulées, puis sur maquette\\
+Banc d'essai & Reproduction des scénarios S04, S05, S09, S10 sur la maquette avec D7 et D1\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Indicateurs de qualité et critères d'acceptation}
+\begin{tabularx}{\textwidth}{@{}L{0.11\textwidth}Xl@{}}
+\toprule
+\textbf{ID} & \textbf{Critère} & \textbf{Cible}\\
+\midrule
+AC-01 & Rappel du niveau 3 sur les scénarios de référence (aucun danger manqué) & 100 \%\\
+AC-02 & Rappel des niveaux $\ge 2$ & $\ge 95$ \%\\
+AC-03 & Délai de détection du niveau 3 après franchissement du seuil & $\le 1$ min\\
+AC-04 & Changements de niveau parasites en S06 et S09 & 0\\
+AC-05 & Niveau jamais abaissé en cas de données manquantes (S11) & 100 \%\\
+AC-06 & Couverture de tests du moteur & $\ge 85$ \%\\
+AC-07 & Temps d'évaluation d'une mesure (bibliothèque) & $< 10$ ms\\
+AC-08 & Chaque décision contient au moins une raison & 100 \%\\
+AC-09 & Parité des décisions sur golden files entre toutes les implémentations & 100 \%\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Calibration des seuils}\label{sec:calibration}
+\begin{enumerate}
+  \item Version 0 : seuils provisoires de la section~\ref{sec:seuils}, utilisés pour développer et tester.
+  \item Après réponses de D1 et D7 : conversion des seuils en valeurs de la maquette (hauteur de cuve, zéro de référence).
+  \item Essais sur banc : relever des séries réelles pour des montées contrôlées, comparer à la vérité terrain, ajuster les seuils.
+  \item Chaque ajustement est consigné dans \texttt{docs/decisions.md} (valeur ancienne, valeur nouvelle, justification, scénario concerné) et la version de configuration est incrémentée.
+\end{enumerate}
+
+%=====================================================================
+\section{Phase 2 (conditionnelle) : approche d'intelligence artificielle}
+%=====================================================================
+\subsection{Condition de lancement}
+La phase 2 est engagée seulement si, à l'issue de la phase 1, au moins une des conditions suivantes est remplie :
+\begin{itemize}
+  \item les données réelles montrent des motifs que les règles ne capturent pas (par exemple pluie locale faible mais montée due à l'amont) ;
+  \item le nombre de réglages manuels devient difficile à maintenir ;
+  \item l'encadreur demande une comparaison argumentée.
+\end{itemize}
+
+\subsection{Démarche}
+\begin{enumerate}
+  \item Générer un jeu de données simulé étiqueté (plusieurs milliers de séries issues du simulateur avec variations de paramètres), complété par les mesures réelles disponibles.
+  \item Construire les variables : $h$, $v$, $I$, $P_1$, $P_3$, $P_{24}$, accélération de montée.
+  \item Entraîner un \textbf{arbre de décision de profondeur limitée} (modèle interprétable) ; comparaison avec une forêt aléatoire uniquement à titre de référence.
+  \item Évaluer sur des scénarios non vus : rappel du niveau 3, matrice de confusion, stabilité.
+  \item \textbf{Règle de sécurité} : le niveau final est $\max(\text{niveau règles},\ \text{niveau modèle})$ pour les niveaux $\ge 2$, tant que le modèle n'a pas démontré un rappel égal au moteur de règles ; le modèle ne peut pas abaisser un niveau de règle.
+  \item Livrer une comparaison chiffrée et une recommandation (adopter, utiliser en second avis, ou abandonner).
+\end{enumerate}
+
+\subsection{Limites reconnues}
+Le prototype n'a pas d'historique d'inondations réelles. Un modèle entraîné uniquement sur des données simulées reproduit les hypothèses du simulateur ; il ne prouve pas une capacité de prédiction réelle. Cette limite sera mentionnée dans le rapport.
+
+%=====================================================================
+\section{Sécurité, qualité et gouvernance}
+%=====================================================================
+\begin{itemize}
+  \item \textbf{Entrées} : validation stricte, rejet des messages mal formés, limite de taille.
+  \item \textbf{Authentification} du service : jeton transmis en en-tête, géré par D3, jamais stocké dans le dépôt ; coordination avec le référent cybersécurité de D3.
+  \item \textbf{Intégrité de la configuration} : le fichier de seuils est versionné ; toute modification passe par une revue (au moins un autre membre de D4).
+  \item \textbf{Journalisation} : aucune donnée personnelle ; seules les mesures techniques sont conservées.
+  \item \textbf{Workflow Git} : branche principale protégée, demandes de fusion relues, tests automatiques obligatoires avant fusion.
+  \item \textbf{Réunions} : point hebdomadaire D4 ; compte rendu périodique au chef de projet et à l'adjoint de coordination.
+\end{itemize}
+
+%=====================================================================
+\section{Livrables et planning}
+%=====================================================================
+Les durées sont exprimées en semaines à partir du démarrage de D4 ; la date de première intégration sera fixée par le chef de projet \todo{chef de projet}.
+
+\begin{longtable}{@{}L{0.09\textwidth}L{0.50\textwidth}L{0.15\textwidth}L{0.15\textwidth}@{}}
+\toprule
+\textbf{Jalon} & \textbf{Contenu} & \textbf{Semaines} & \textbf{Livrable}\\
+\midrule
+\endhead
+M1 & Niveaux validés, contrat d'entrée et de sortie publié, dépôt et CI opérationnels, questions envoyées aux autres départements & S1--S2 & L1, L2\\
+M2 & Moteur v0 avec seuils provisoires, simulateur, 12 scénarios, tests unitaires, sorties simulées pour D5 & S2--S4 & L3, L4\\
+M3 & Hystérésis, mode dégradé, golden files, rapport de validation v1, première intégration avec D3 et D5 & S4--S6 & L5, L6\\
+M4 & Calibration sur matériel réel (lot 1), ajustement des seuils, essais sur maquette avec D7 & S6--S8 & L7\\
+M5 & Intégration avec D6 (alertes), éventuel portage de la logique vers ESP32, démonstration & S8--S10 & L8\\
+M6 & Phase 2 conditionnelle, rapport final et documentation & S10--S12 & L9, L10\\
+\bottomrule
+\end{longtable}
+
+\begin{tabularx}{\textwidth}{@{}L{0.07\textwidth}X@{}}
+\toprule
+\textbf{ID} & \textbf{Livrable (aligné sur les premiers livrables du document d'organisation)}\\
+\midrule
+L1 & Tableau des niveaux de risque\\
+L2 & Contrat d'interface (entrées, sorties) et questionnaire aux départements\\
+L3 & Règles de classification documentées et moteur v0\\
+L4 & Simulateur et scénarios de test\\
+L5 & Golden files et suite de tests automatisée\\
+L6 & Rapport de validation et résultats des essais\\
+L7 & Journal de calibration des seuils\\
+L8 & Justification des choix techniques et guide d'intégration\\
+L9 & Rapport de comparaison règles contre modèle (si phase 2)\\
+L10 & Guide d'utilisation et documentation finale\\
+\bottomrule
+\end{tabularx}
+
+%=====================================================================
+\section{Répartition des tâches dans D4}
+%=====================================================================
+\begin{tabularx}{\textwidth}{@{}L{0.30\textwidth}X@{}}
+\toprule
+\textbf{Membre} & \textbf{Responsabilités principales}\\
+\midrule
+Soro Yinhinniman Dieudonné & Architecture, moteur, interfaces avec les autres départements, phase 2, revue du code et des seuils\\
+N'Guessan Konan Prince Yvann & Implémentation des règles R-01 à R-12, tests unitaires et golden files\\
+Yapi Ange-Hénoch Yann Sylvain & Simulateur, scénarios S01 à S12, rapport de validation, protocole d'essais sur maquette\\
+Nion Junior Charles Jacob Djeou & Revue documentaire, justification des seuils et des choix, documentation, journal de décisions\\
+\bottomrule
+\end{tabularx}
+
+%=====================================================================
+\section{Risques}
+%=====================================================================
+\small
+\begin{longtable}{@{}L{0.07\textwidth}L{0.33\textwidth}L{0.09\textwidth}L{0.39\textwidth}@{}}
+\toprule
+\textbf{ID} & \textbf{Risque} & \textbf{Impact} & \textbf{Mitigation}\\
+\midrule
+\endhead
+RK-01 & Type du capteur de pluie ne permet pas de calculer une intensité & Moyen & Règles basées d'abord sur le niveau d'eau ; indicateur de pluie binaire accepté ; documenter la limite\\
+RK-02 & Seuils inadaptés à la maquette & Haut & Seuils en configuration ; calibration sur banc ; journal de décisions\\
+RK-03 & Matériel tardif & Haut & Développement sur données simulées ; fournir des sorties simulées à D5\\
+RK-04 & Divergence entre moteur serveur et version ESP32 & Moyen & Golden files communs et tests de parité automatisés\\
+RK-05 & Capteur bruité ou en panne & Moyen & Validation, médiane glissante, mode dégradé, règle R-09 et R-10\\
+RK-06 & Faux négatifs jugés inacceptables & Haut & Priorité au rappel (NFR-04), niveau jamais abaissé en cas de doute\\
+RK-07 & Interfaces modifiées tardivement par un autre département & Moyen & Publication précoce du contrat, versionnement, revue commune\\
+RK-08 & Dépendance à une seule personne pour le moteur & Moyen & Revue croisée, documentation, binômes sur chaque composant\\
+RK-09 & Données réelles insuffisantes pour la phase 2 & Faible & Phase 2 conditionnelle ; limites mentionnées dans le rapport\\
+\bottomrule
+\end{longtable}
+\normalsize
+
+%=====================================================================
+\section{Questions ouvertes}
+%=====================================================================
+\begin{enumerate}
+  \item D1 : quel capteur de pluie est retenu, et fournit-il une intensité ou une détection ? \todo{DEP-01}
+  \item D1 et D7 : plage du capteur de niveau, hauteur de référence et hauteur utile de la maquette ? \todo{DEP-02}
+  \item D2 : période d'échantillonnage, format final du message, source d'horodatage ? \todo{DEP-03}
+  \item D2, D3, D6 : exécution hybride (option C) retenue ou non ? \todo{DEP-04}
+  \item D3 : appel par bibliothèque ou par service HTTP ; qui héberge D4 ? \todo{DEP-05}
+  \item D6 : correspondance finale niveau $\rightarrow$ action, règles d'acquittement ? \todo{DEP-06}
+  \item Chef de projet et encadreur : validation des définitions des niveaux et du budget de temps pour la phase 2. \todo{A1}
+\end{enumerate}
+
+%=====================================================================
+\appendix
+\section{Exemple de fichier de configuration}
+%=====================================================================
+\begin{lstlisting}[language=,numbers=none]
+version: "0.1.0"
+sampling_period_s: 10
+thresholds:
+  water_cm:     [8, 15, 22]
+  rain_mm_h:    [2.5, 10, 30]
+  rain_3h_mm:   [20, 50, 100]
+  rise_cm_min:  [0.2, 0.8, 2.0]
+stability:
+  confirm_up_samples: 2
+  hysteresis_pct: 10
+  confirm_down_samples: 6
+  min_hold_down_min: 5
+  max_jump_cm: 15
+degraded:
+  max_level_without_water_sensor: 2
+  missing_data_factor: 3
+\end{lstlisting}
+
+\section{Exemple de golden file}
+\begin{lstlisting}[language=,numbers=none]
+# scenario S05 - extrait
+- in:  {seq: 101, ts: "T+0s",  water_level_cm: 14.0, rain_mm_h: 35}
+  out: {level: 1}
+- in:  {seq: 102, ts: "T+10s", water_level_cm: 15.8, rain_mm_h: 38}
+  out: {level: 1}          # confirmation en cours
+- in:  {seq: 103, ts: "T+20s", water_level_cm: 17.9, rain_mm_h: 40}
+  out: {level: 2, rules: [R-03, R-06]}
+- in:  {seq: 104, ts: "T+30s", water_level_cm: 22.4, rain_mm_h: 40}
+  out: {level: 2}
+- in:  {seq: 105, ts: "T+40s", water_level_cm: 23.1, rain_mm_h: 41}
+  out: {level: 3, rules: [R-08]}
+\end{lstlisting}
+
+\section{Références}
+\begin{itemize}
+  \item Document d'organisation du projet FloodGuard CI, classe L3 IMERTEL, 2026--2027 (GLODÉ AHOSSE JULES DELORES).
+  \item Documentation scientifique et institutionnelle sur les classes d'intensité de pluie et la vigilance crue : à compléter par la revue documentaire (action A2).
+\end{itemize}
+
+\end{document}
