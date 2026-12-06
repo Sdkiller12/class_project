@@ -8,7 +8,7 @@ un **niveau de risque sur 4 niveaux** (0 Normal, 1 Vigilance, 2 Alerte, 3 Danger
 justification** de la décision. La version 0 est un **moteur de règles déterministe,
 explicable et testable** (pas d'IA).
 
-> ⚠️ Les seuils de `config/thresholds.yaml` sont des **hypothèses provisoires**. Toutes les
+> Les seuils de `config/thresholds.yaml` sont des **hypothèses provisoires**. Toutes les
 > données du dépôt (scénarios, golden files, export D5) sont **simulées**.
 
 ## Installation
